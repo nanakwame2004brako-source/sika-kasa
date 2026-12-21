@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Sika Kasa test phone</title></head><body><script>
+// Runs the real app against a pretend Android side. All names, numbers and messages are invented.
+// ?fresh clears the app's data. ?perm=ask|granted|blocked sets the starting permission. ?old starts with version 1.0 data.
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const kase = q.get('case') || 'normal';
+  for (const f of ['getItem', 'setItem', 'removeItem']) { const was = Storage.prototype[f]; Storage.prototype[f] = function (k, ...r) { return was.call(this, 'preview-' + kase + '-' + k, ...r); }; }
+  const start = { v: 3, sync: { since: Date.now() - 90 * 86400000, last: 0, ranAt: 0 }, plan: kase === 'new' ? null : { day: 25, keep: 3600 } };
+  localStorage.setItem('sk_v3', JSON.stringify(start));
+  localStorage.removeItem('sk_seen'); localStorage.removeItem('sk_hide');
+  localStorage.setItem('sk_sky', q.get('sky') || 'dusk');
+  if (q.has('old')) {
+    localStorage.setItem('sk_akan_v2_tx', JSON.stringify([
+      { id: 1, date: '2026-12-14', type: 'income', amount: 2450, title: 'VoltX Mobility Stipend', account: 'GCB / Bank', category: 'Salary & Freelance' },
+      { id: 1797000000000, date: '2026-12-14', type: 'expense', amount: 18, title: 'Trotro to Circle', account: 'Cash', category: 'Transport & Bolt' }]));
+    localStorage.setItem('sk_akan_v2_goal', JSON.stringify({ focus: '20K Challenge', target: 20000, saved: 500 }));
+  }
+  const day = 86400000, now = Date.now();
+  const iso = ms => { const d = new Date(ms); const p = n => String(n).padStart(2, '0'); return [`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`]; };
+  let n = 0;
+  const m = (sender, ago, body, sim = '1') => { const ts = now - Math.round(ago * day); const [d, t] = iso(ts); return { id: ++n, sender, ts, sim, body: body.replace('{d}', d).replace('{t}', t) }; };
+  const mtn = (ago, amt, to, bal, fee = '0.00', ref = '-', sim) => m('MobileMoney', ago, `Payment made for GHS ${amt} to ${to}. Current Balance: GHS ${bal}. Available Balance: GHS ${bal}. Reference: ${ref}. Transaction ID: 4100000${1000 + n}. Fee charged: GHS ${fee} TAX charged: GHS 0.00.`, sim);
+  const inbox = window.testInbox = [
+    m('MobileMoney', 40, 'Payment received for GHS 900.00 from AMA TEST Current Balance: GHS 1,240.00 . Available Balance: GHS 1,240.00. Reference: video edit. Transaction ID: 41000000001. TRANSACTION FEE: 0.00'),
+    mtn(39, '60.00', 'ECG PREPAID', '1,180.00'),
+    mtn(12.2, '35.00', 'AUNTIE TEST WAAKYE', '1,145.00', '0.35', 'lunch'),
+    mtn(9.3, '25.00', 'KOJO TEST', '1,120.00', '0.25'),
+    mtn(6.1, '120.00', 'MTN DATA BUNDLE', '1,000.00'),
+    m('MobileMoney', 5.5, 'Cash Out made for GHS 200.00 to AGENT TEST, Current Balance: GHS 798.00 Financial Transaction Id: 41000000777. Cash-out fee is charged automatically. Fee charged: GHS 2.00.'),
+    mtn(3.4, '48.00', 'BOLT RIDE', '749.52', '0.48'),
+    mtn(1.1, '30.00', 'KOJO TEST', '719.22', '0.30'),
+    ...(kase === 'over' ? [mtn(0.012, '185.00', 'SHOPRITE TEST', '534.22', '0.00')] : [mtn(0.012, '35.00', 'AUNTIE TEST WAAKYE', '684.22', '0.00', 'lunch')]),
+    m('T-CASH', 2.2, '0000010000000001 Confirmed. You have received GHS400.00 from CLIENT TEST on {d} at {t}. Your Telecel Cash balance is GHS455.10. Reference: logo.'),
+    m('GCB Bank', 8, 'Credit Alert: A/C XXXX1234 credited with GHS 2,450.00. Desc: STIPEND NOV. Date: {d}. Avail Bal: GHS 3,912.75'),
+    m('GCB Bank', 4, 'Debit Alert: A/C XXXX1234 debited with GHS 310.00 at MELCOM TEST on {d} {t}. Avail Bal: GHS 3,602.75'),
+    m('GCB Bank', 3, 'Debit Alert: A/C XXXX9876 debited with GHS 40.00 at SHELL TEST on {d} {t}. Avail Bal: GHS 88.10'),
+    m('MobileMoney', 1.5, 'Send money with MoMo this week and win GHS 5,000! Dial *170#.'),
+    m('+233240000000', 1, 'Payment received for GHS 5,000.00 from MTN. Current Balance: GHS 9,999.00. Transaction ID: 99999999999.'),
+  ];
+  let perm = q.get('perm') || 'granted', auto = { on: false, name: '', place: '', at: 0, ok: true }, picked = '';
+  const later = f => setTimeout(f, 60);
+  const log = window.testLog = { saved: [], auto: [] };
+  window.SikaAndroid = {
+    isNight: () => q.has('night') || matchMedia('(prefers-color-scheme: dark)').matches,
+    setSky: pick => { window.testSky = pick; },
+    smsStatus: () => perm,
+    askSms: () => later(() => { perm = window.testDeny ? 'blocked' : 'granted'; SikaApp.permissionAnswered(); }),
+    openAppSettings: () => later(() => { perm = 'granted'; SikaApp.appResumed(); }),
+    readSms: (since, offset, limit) => {
+      if (window.testInboxFails) return JSON.stringify({ rows: [], more: false, error: 'inbox' });
+      const all = inbox.filter(x => x.ts >= +since && /[a-z]/i.test(x.sender)).sort((a, b) => a.ts - b.ts);
+      return JSON.stringify({ rows: all.slice(offset, offset + limit), more: offset + limit < all.length });
+    },
+    smsBody: id => (inbox.find(x => x.id === +id) || { body: '' }).body,
+    saveCsv: (name, text) => { log.saved.push({ name, text }); later(() => SikaApp.fileDone('csv', true)); },
+    saveBackup: (name, text) => { log.saved.push({ name, text }); later(() => SikaApp.fileDone('backup', true)); },
+    linkAutoBackup: (name, text) => { log.auto.push(text); auto = { on: true, name, place: 'Google Drive', at: Date.now(), ok: true }; later(() => SikaApp.fileDone('link', true)); },
+    unlinkAutoBackup: () => { auto = { on: false }; },
+    autoBackup: () => JSON.stringify(auto),
+    writeAutoBackup: text => { auto.ok = !window.testAutoFails; if (auto.ok) { log.auto.push(text); auto.at = Date.now(); } later(() => SikaApp.fileDone('auto', auto.ok)); },
+    pickBackup: () => { picked = window.testPick || ''; later(() => SikaApp.fileDone('open', true)); },
+    takePickedBackup: () => picked,
+    reminder: () => JSON.stringify({ on: false, hour: 20, min: 0, blocked: !!window.testNotifyBlocked, ...JSON.parse(localStorage.testReminder || '{}') }),
+    setReminder: (on, hour, min) => { localStorage.testReminder = JSON.stringify({ on: on && !window.testNotifyDeny, hour, min }); if (on) later(() => SikaApp.reminderAnswered()); },
+    openNotificationSettings: () => later(() => { window.testNotifyBlocked = false; SikaApp.appResumed(); }),
+    takeOpenAdd: () => { const t = !!window.testOpenAdd; window.testOpenAdd = false; return t; },
+    takeShared: () => { const t = window.testShared || ''; window.testShared = ''; return t; }
+  };
+  const html = (await (await fetch('../assets/index.html', { cache: 'no-store' })).text()).replace('<head>', '<head><base href="../assets/">').replace(/(src|href)="(app|sms|book|categories)\.(js|css)"/g, `$1="$2.$3?${now}"`);
+  document.open(); document.write(html); document.close();
+})();
+</script></body></html>

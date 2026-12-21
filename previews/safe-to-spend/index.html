@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Safe to spend today: preview</title>
+<style>
+body { margin: 0; padding: 24px; background: #E4EAE6; color: #0A1F17; font: 16px/1.45 system-ui, sans-serif; }
+h1 { font-size: 1.4rem; margin: 0 0 4px; } p { margin: 0; color: #3D5449; }
+.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; margin-bottom: 22px; }
+button { min-height: 44px; padding: 0 18px; border: 1px solid #0A1F17; border-radius: 8px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.phones { display: flex; flex-wrap: wrap; gap: 28px; } figure { margin: 0; } figcaption { margin-bottom: 10px; font-weight: 600; }
+iframe { display: block; width: 390px; height: 844px; border: 8px solid #0A1F17; border-radius: 34px; background: #09110E; }
+</style></head><body>
+<div class="top"><div><h1>Safe to spend today</h1><p>Preview with made-up money. Every phone works: tap things.</p></div><button type="button" id="sky">Show light mode</button></div>
+<div class="phones">
+<figure><figcaption>A normal day</figcaption><iframe title="A normal day" data-case="normal"></iframe></figure>
+<figure><figcaption>Spent too much today</figcaption><iframe title="Spent too much today" data-case="over"></iframe></figure>
+<figure><figcaption>Before you set it up</figcaption><iframe title="Before you set it up" data-case="new"></iframe></figure>
+</div>
+<script>
+let sky = 'dusk';
+const show = () => document.querySelectorAll('iframe').forEach(f => { f.src = 'tests/phone.html?case=' + f.dataset.case + '&sky=' + sky; });
+document.getElementById('sky').onclick = e => { sky = sky === 'dusk' ? 'day' : 'dusk'; e.target.textContent = sky === 'dusk' ? 'Show light mode' : 'Show dark mode'; show(); };
+show();
+</script></body></html>

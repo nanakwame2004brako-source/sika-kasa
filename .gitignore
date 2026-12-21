@@ -1,0 +1,30 @@
+# Secrets: never commit
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.pass
+keystore.properties
+key.properties
+local.properties
+
+# Built apps and signatures
+*.apk
+*.aab
+*.idsig
+
+# Build output (the scripts in build/ are kept)
+build/**/*.class
+build/**/*.dex
+build/**/*.zip
+
+# Tooling
+.wrangler/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
